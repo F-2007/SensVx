@@ -1,0 +1,8 @@
+train: train/images
+val: valid/images
+test: test/images
+
+names: 
+  0: Patches
+  1: pitted_surface
+  2: scratch

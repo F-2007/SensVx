@@ -1,0 +1,334 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Dashboard - SensVX Cable Defect Detection</title>
+
+  <!-- Bootstrap CSS -->
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+  <!-- Bootstrap Icons -->
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.0/font/bootstrap-icons.css">
+  <!-- Custom CSS -->
+  <link rel="stylesheet" href="/assets/css/style.css">
+</head>
+
+<body>
+
+  <!-- Sidebar -->
+  <aside class="sidebar">
+    <div class="sidebar-logo">
+      <img src="/images/elswady.png" alt="Elsewedy Cables">
+    </div>
+    <ul class="sidebar-nav">
+      <li class="nav-item">
+        <a href="/" class="nav-link active">
+          <i class="bi bi-speedometer2"></i>
+          <span>Dashboard</span>
+        </a>
+      </li>
+      <li class="nav-item">
+        <a href="/analytics" class="nav-link">
+          <i class="bi bi-graph-up"></i>
+          <span>Analytics</span>
+        </a>
+      </li>
+      <li class="nav-item">
+        <a href="/reports" class="nav-link">
+          <i class="bi bi-file-text"></i>
+          <span>Reports</span>
+        </a>
+      </li>
+      <li class="nav-item">
+        <a href="/upload" class="nav-link">
+          <i class="bi bi-cloud-upload"></i>
+          <span>Upload</span>
+        </a>
+      </li>
+    </ul>
+  </aside>
+
+  <!-- Main Content -->
+  <main class="main-content">
+    <!-- Page Header -->
+    <div class="page-header">
+      <h1 class="page-title">Real-time Detection Dashboard</h1>
+      <p class="page-subtitle">Monitor live cable inspection and defect detection</p>
+    </div>
+
+    <!-- Stats Row -->
+    <div class="row g-3 mb-4">
+      <div class="col-md-3">
+        <div class="stat-card shadow-sm">
+          <div class="stat-header">
+            <div>
+              <div class="stat-label">Total Inspections</div>
+            </div>
+            <div class="stat-icon bg-info-subtle text-info">
+              <i class="bi bi-eye"></i>
+            </div>
+          </div>
+          <div class="stat-value" id="statTotalInspections">0</div>
+          <div class="stat-change positive">
+            <i class="bi bi-arrow-up"></i>
+            <span id="statTotalChange">Loading...</span>
+          </div>
+        </div>
+      </div>
+      <div class="col-md-3">
+        <div class="stat-card shadow-sm ">
+          <div class="stat-header">
+            <div>
+              <div class="stat-label">Defects Detected</div>
+            </div>
+            <div class="stat-icon bg-danger-subtle text-danger">
+              <i class="bi bi-exclamation-triangle"></i>
+            </div>
+          </div>
+          <div class="stat-value" id="statDefectsDetected">0</div>
+          <div class="stat-change negative">
+            <i class="bi bi-arrow-down"></i>
+            <span id="statDefectsChange">Loading...</span>
+          </div>
+        </div>
+      </div>
+      <div class="col-md-3">
+        <div class="stat-card shadow-sm">
+          <div class="stat-header">
+            <div>
+              <div class="stat-label">Quality Rate</div>
+            </div>
+            <div class="stat-icon bg-success-subtle text-success">
+              <i class="bi bi-check-circle"></i>
+            </div>
+          </div>
+          <div class="stat-value" id="statQualityRate">0%</div>
+          <div class="stat-change positive">
+            <i class="bi bi-arrow-up"></i>
+            <span id="statQualityChange">Loading...</span>
+          </div>
+        </div>
+      </div>
+      <div class="col-md-3">
+        <div class="stat-card shadow-sm">
+          <div class="stat-header">
+            <div>
+              <div class="stat-label">System Status</div>
+            </div>
+            <div class="stat-icon bg-success-subtle text-success">
+              <i class="bi bi-activity"></i>
+            </div>
+          </div>
+          <div class="stat-value" style="font-size: 1.5rem;">Active</div>
+          <div class="stat-change positive">
+            <i class="bi bi-circle-fill" style="font-size: 0.5rem;"></i>
+            <span>All systems operational</span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="row">
+      <!-- Live Camera Feed -->
+      <div class="col-lg-8 mb-4">
+        <div class="card">
+          <div class="card-header d-flex justify-content-between align-items-center">
+            <h3 class="card-title">Live Camera Feed</h3>
+            <span class="badge bg-secondary" id="liveStatusBadge">
+              <i class="bi bi-circle-fill" style="font-size: 0.5rem;"></i> 
+              <span id="liveStatusText">Offline</span>
+            </span>
+          </div>
+          <div class="card-body">
+            <div class="mb-3">
+              <label for="cableIdInput" class="form-label">Cable ID:</label>
+              <input type="text" class="form-control d-inline-block" id="cableIdInput" value="204AD" style="width: 200px;">
+            </div>
+            <div class="camera-container" style="position: relative; width: 100%; min-height: 400px;">
+              <video id="cameraFeed" class="camera-feed" autoplay muted playsinline style="display: none; width: 100%; height: auto;"></video>
+              <canvas id="canvas" style="position: absolute; top: 0; left: 0; width: 100%; height: 100%; display: none; pointer-events: none;"></canvas>
+              <canvas id="annotationCanvas" style="position: absolute; top: 0; left: 0; width: 100%; height: 100%; pointer-events: auto; display: none; z-index: 5;"></canvas>
+              <!-- Placeholder when no feed is active -->
+              <div class="camera-placeholder" id="cameraPlaceholder" style="position: absolute; top: 0; left: 0; right: 0; bottom: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; background-color: #f3f4f6; color: #6b7280;">
+                <i class="bi bi-camera-video" style="font-size: 4rem;"></i>
+                <p class="mt-3">Click "Start Live" to begin camera feed</p>
+              </div>
+            </div>
+            
+            <!-- Annotation Controls -->
+            <div id="annotationControls" class="mt-3 p-3 bg-light rounded" style="display: none;">
+              <h5 class="mb-3">Annotation Mode</h5>
+              <div class="row g-3">
+                <div class="col-md-4">
+                  <label class="form-label">Defect Class:</label>
+                  <select class="form-select" id="defectClassSelect">
+                    <option value="0">Patches</option>
+                    <option value="1">Pitted_surface</option>
+                    <option value="2">Scratch</option>
+                  </select>
+                </div>
+                <div class="col-md-4">
+                  <label class="form-label">Actions:</label>
+                  <div class="d-flex gap-2">
+                    <button class="btn btn-sm btn-danger" onclick="deleteSelectedBox()" id="deleteBoxBtn" disabled>
+                      <i class="bi bi-trash"></i> Delete Selected
+                    </button>
+                    <button class="btn btn-sm btn-secondary" onclick="clearAllBoxes()">
+                      <i class="bi bi-x-circle"></i> Clear All
+                    </button>
+                  </div>
+                </div>
+                <div class="col-md-4">
+                  <label class="form-label">&nbsp;</label>
+                  <button class="btn btn-sm btn-success w-100" onclick="saveAnnotation()">
+                    <i class="bi bi-save"></i> Save Annotation
+                  </button>
+                </div>
+              </div>
+              <div class="mt-2">
+                <small class="text-muted">
+                  <i class="bi bi-info-circle"></i> Click and drag to draw bounding boxes. Click on a box to select it.
+                </small>
+              </div>
+            </div>
+            
+            <!-- Camera Controls -->
+            <div class="d-flex gap-2 mt-3 flex-wrap">
+              <button class="btn btn-primary" onclick="toggleLiveMode()" id="liveModeBtn">
+                <i class="bi bi-camera-video"></i> <span id="liveModeText">Start Live</span>
+              </button>
+              <button class="btn btn-success" onclick="saveImage()" id="saveBtn" disabled>
+                <i class="bi bi-save"></i> Save Image
+              </button>
+              <button class="btn btn-info" onclick="exportImage()" id="exportBtn" disabled>
+                <i class="bi bi-download"></i> Export
+              </button>
+              <button class="btn btn-warning" onclick="importImage()" id="importBtn">
+                <i class="bi bi-upload"></i> Import Image
+              </button>
+              <button class="btn btn-secondary" onclick="showGallery()" id="galleryBtn">
+                <i class="bi bi-images"></i> Gallery
+              </button>
+              <button class="btn btn-outline-primary" onclick="toggleAnnotationMode()" id="annotationModeBtn">
+                <i class="bi bi-pencil-square"></i> <span id="annotationModeText">Annotation Mode</span>
+              </button>
+            </div>
+
+            <!-- Photo Activities -->
+            <div class="bg-light p-3 rounded-4 mt-3">
+              <h5 class="mb-3">Recent Photo Activities</h5>
+              <div id="photoActivities">
+                <!-- Activities will be loaded dynamically -->
+              </div>
+            </div>
+          </div>
+
+        </div>
+        <!-- Recent Activity -->
+        <div class="card">
+          <div class="card-header">
+            <h3 class="card-title">Recent Activity</h3>
+          </div>
+          <div class="card-body">
+            <div id="recentActivity">
+              <p class="text-muted text-center">Loading recent activity...</p>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Detection Results & Activity -->
+      <div class="col-lg-4">
+        <!-- Current Detection Results -->
+        <div class="card mb-4">
+          <div class="card-header">
+            <h3 class="card-title">Current Detection Results</h3>
+          </div>
+          <div class="card-body">
+            <div id="detectionResults">
+              <p class="text-muted text-center">No detections yet. Start live mode to begin detection.</p>
+            </div>
+          </div>
+        </div>
+
+
+      </div>
+    </div>
+  </main>
+
+  <!-- Import Image Modal -->
+  <div class="modal fade" id="importModal" tabindex="-1">
+    <div class="modal-dialog">
+      <div class="modal-content">
+        <div class="modal-header">
+          <h5 class="modal-title">Import Image</h5>
+          <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+        </div>
+        <div class="modal-body">
+          <input type="file" id="imageInput" accept="image/*" class="form-control">
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+          <button type="button" class="btn btn-primary" onclick="loadImportedImage()">Load Image</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Gallery Modal -->
+  <div class="modal fade" id="galleryModal" tabindex="-1">
+    <div class="modal-dialog modal-lg">
+      <div class="modal-content">
+        <div class="modal-header">
+          <h5 class="modal-title">Saved Images Gallery</h5>
+          <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+        </div>
+        <div class="modal-body">
+          <div id="galleryContainer" class="row g-3">
+            <p class="text-muted text-center">No saved images yet.</p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Image Viewer Modal -->
+  <div class="modal fade" id="imageViewerModal" tabindex="-1">
+    <div class="modal-dialog modal-xl modal-dialog-centered">
+      <div class="modal-content bg-dark">
+        <div class="modal-header border-secondary">
+          <h5 class="modal-title text-white">Detection Result</h5>
+          <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+        </div>
+        <div class="modal-body p-0 text-center">
+          <img id="viewerImage" src="" alt="Detection Result" class="img-fluid" style="max-height: 90vh;">
+        </div>
+        <div class="modal-footer border-secondary">
+          <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Close</button>
+          <button type="button" class="btn btn-primary" onclick="downloadViewedImage()">Download</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Bootstrap JS -->
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+
+  <!-- Custom JS -->
+  <script>
+    // Verify page loaded
+    console.log("[Index] Page loaded, loading dashboard.js...")
+  </script>
+  <script src="/assets/js/dashboard.js"></script>
+  <script>
+    // Verify functions are available
+    console.log("[Index] Dashboard functions available:", {
+      toggleLiveMode: typeof toggleLiveMode,
+      saveImage: typeof saveImage,
+      importImage: typeof importImage
+    })
+  </script>
+</body>
+
+</html>

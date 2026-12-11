@@ -1,0 +1,62 @@
+# Python & Virtual Environments
+.venv/
+venv/
+env/
+__pycache__/
+*.py[cod]
+*$py.class
+*.egg-info/
+dist/
+build/
+
+# Environment Variables & Secrets
+.env
+.env.local
+
+# Databases (auto-generated locally)
+*.db
+*.sqlite
+*.sqlite3
+
+# IDEs, OS & Temp Files
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+~$*
+
+# Raw Datasets, Training Runs & Archives (too large for Git)
+Cable Images/
+Project Training/
+train/
+valid/
+test/
+runs/
+ui/
+media/
+*.zip
+*.tar.gz
+*.mp4
+*.avi
+*.mov
+
+# Base Pretrained YOLO Weights (auto-downloaded by Ultralytics)
+yolov8n.pt
+yolo11n.pt
+
+# Keep production model weights in model/last.pt
+!model/last.pt
+
+# Runtime User Uploads, Results & Annotations
+backend/uploads/*
+!backend/uploads/.gitkeep
+backend/results/images/*
+!backend/results/images/.gitkeep
+backend/results/videos/*
+!backend/results/videos/.gitkeep
+backend/annotations/images/*
+!backend/annotations/images/.gitkeep
+backend/annotations/labels/*
+!backend/annotations/labels/.gitkeep
+backend/database/*
+!backend/database/.gitkeep

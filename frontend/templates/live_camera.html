@@ -1,0 +1,586 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Live Camera - SensVX Cable Defect Detection</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+        }
+
+        header {
+            background: white;
+            padding: 20px 30px;
+            border-radius: 15px;
+            margin-bottom: 30px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.1);
+        }
+
+        header h1 {
+            color: #667eea;
+            font-size: 2em;
+            margin-bottom: 10px;
+        }
+
+        .nav-links {
+            margin-top: 15px;
+        }
+
+        .nav-links a {
+            color: #667eea;
+            text-decoration: none;
+            margin-right: 20px;
+            font-weight: 500;
+            transition: color 0.3s;
+        }
+
+        .nav-links a:hover {
+            color: #764ba2;
+        }
+
+        .main-grid {
+            display: grid;
+            grid-template-columns: 2fr 1fr;
+            gap: 20px;
+        }
+
+        .video-panel {
+            background: white;
+            border-radius: 15px;
+            padding: 20px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.1);
+        }
+
+        .camera-feed {
+            width: 100%;
+            height: 600px;
+            background: #000;
+            border-radius: 10px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            position: relative;
+            overflow: hidden;
+        }
+
+        #cameraImage {
+            max-width: 100%;
+            max-height: 100%;
+            object-fit: contain;
+        }
+
+        .camera-placeholder {
+            color: #999;
+            font-size: 1.2em;
+            text-align: center;
+        }
+
+        .controls-panel {
+            background: white;
+            border-radius: 15px;
+            padding: 25px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.1);
+        }
+
+        .control-section {
+            margin-bottom: 25px;
+        }
+
+        .control-section h3 {
+            color: #333;
+            margin-bottom: 15px;
+            font-size: 1.1em;
+        }
+
+        .input-group {
+            margin-bottom: 15px;
+        }
+
+        .input-group label {
+            display: block;
+            margin-bottom: 5px;
+            color: #555;
+            font-weight: 500;
+        }
+
+        .input-group input {
+            width: 100%;
+            padding: 10px;
+            border: 2px solid #e0e0e0;
+            border-radius: 8px;
+            font-size: 1em;
+            transition: border-color 0.3s;
+        }
+
+        .input-group input:focus {
+            outline: none;
+            border-color: #667eea;
+        }
+
+        .checkbox-group {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .checkbox-group input[type="checkbox"] {
+            width: 20px;
+            height: 20px;
+            cursor: pointer;
+        }
+
+        .btn {
+            width: 100%;
+            padding: 15px;
+            border: none;
+            border-radius: 8px;
+            font-size: 1em;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s;
+            margin-bottom: 10px;
+        }
+
+        .btn-primary {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+        }
+
+        .btn-primary:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 20px rgba(102, 126, 234, 0.4);
+        }
+
+        .btn-primary:disabled {
+            background: #ccc;
+            cursor: not-allowed;
+            transform: none;
+        }
+
+        .btn-danger {
+            background: #e74c3c;
+            color: white;
+        }
+
+        .btn-danger:hover {
+            background: #c0392b;
+            transform: translateY(-2px);
+        }
+
+        .stats-panel {
+            background: #f8f9fa;
+            border-radius: 10px;
+            padding: 15px;
+        }
+
+        .stat-item {
+            display: flex;
+            justify-content: space-between;
+            padding: 10px 0;
+            border-bottom: 1px solid #e0e0e0;
+        }
+
+        .stat-item:last-child {
+            border-bottom: none;
+        }
+
+        .stat-label {
+            color: #666;
+            font-weight: 500;
+        }
+
+        .stat-value {
+            color: #333;
+            font-weight: 700;
+        }
+
+        .status-indicator {
+            display: inline-block;
+            width: 12px;
+            height: 12px;
+            border-radius: 50%;
+            margin-right: 8px;
+        }
+
+        .status-active {
+            background: #27ae60;
+            box-shadow: 0 0 10px #27ae60;
+        }
+
+        .status-inactive {
+            background: #95a5a6;
+        }
+
+        .detections-list {
+            max-height: 300px;
+            overflow-y: auto;
+            background: #f8f9fa;
+            border-radius: 10px;
+            padding: 15px;
+            margin-top: 15px;
+        }
+
+        .detection-item {
+            background: white;
+            padding: 12px;
+            border-radius: 8px;
+            margin-bottom: 10px;
+            border-left: 4px solid #667eea;
+        }
+
+        .detection-item.critical {
+            border-left-color: #e74c3c;
+        }
+
+        .detection-item.high {
+            border-left-color: #e67e22;
+        }
+
+        .detection-item.medium {
+            border-left-color: #f39c12;
+        }
+
+        .detection-item.low {
+            border-left-color: #27ae60;
+        }
+
+        .alert {
+            padding: 15px;
+            border-radius: 8px;
+            margin-bottom: 15px;
+            font-weight: 500;
+        }
+
+        .alert-success {
+            background: #d4edda;
+            color: #155724;
+            border: 1px solid #c3e6cb;
+        }
+
+        .alert-error {
+            background: #f8d7da;
+            color: #721c24;
+            border: 1px solid #f5c6cb;
+        }
+
+        .hidden {
+            display: none;
+        }
+
+        #videoElement {
+            width: 100%;
+            height: 100%;
+            object-fit: contain;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>🎥 Live Camera Inspection</h1>
+            <p>Real-time cable defect detection from camera feed</p>
+            <div class="nav-links">
+                <a href="/">Dashboard</a>
+                <a href="/upload">Upload & Analyze</a>
+                <a href="/analytics">Analytics</a>
+                <a href="/reports">Reports</a>
+                <a href="/annotation">Annotation Mode</a>
+            </div>
+        </header>
+
+        <div id="alertContainer"></div>
+
+        <div class="main-grid">
+            <!-- Video Panel -->
+            <div class="video-panel">
+                <h2 style="margin-bottom: 15px;">Camera Feed</h2>
+                <div class="camera-feed">
+                    <video id="videoElement" autoplay playsinline class="hidden"></video>
+                    <img id="cameraImage" class="hidden" alt="Detection result">
+                    <div id="cameraPlaceholder" class="camera-placeholder">
+                        <div>
+                            <p>📷</p>
+                            <p>Camera feed will appear here</p>
+                            <p style="font-size: 0.9em; color: #666; margin-top: 10px;">Click "Start Camera" to begin</p>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Recent Detections -->
+                <div style="margin-top: 20px;">
+                    <h3 style="color: #333; margin-bottom: 10px;">Recent Detections</h3>
+                    <div id="detectionsList" class="detections-list">
+                        <p style="color: #999; text-align: center;">No detections yet</p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Controls Panel -->
+            <div class="controls-panel">
+                <!-- Session Settings -->
+                <div class="control-section">
+                    <h3>Session Settings</h3>
+                    <div class="input-group">
+                        <label>Cable Serial Number</label>
+                        <input type="text" id="cableId" placeholder="Enter cable serial number">
+                    </div>
+                    <div class="checkbox-group">
+                        <input type="checkbox" id="autoSave" checked>
+                        <label for="autoSave" style="margin-bottom: 0;">Auto-save detections to database</label>
+                    </div>
+                </div>
+
+                <!-- Camera Controls -->
+                <div class="control-section">
+                    <h3>Camera Controls</h3>
+                    <button id="startBtn" class="btn btn-primary">🎥 Start Camera</button>
+                    <button id="stopBtn" class="btn btn-danger hidden">⏹️ Stop Camera</button>
+                </div>
+
+                <!-- Session Status -->
+                <div class="control-section">
+                    <h3>Session Status</h3>
+                    <div class="stats-panel">
+                        <div class="stat-item">
+                            <span class="stat-label">
+                                <span id="statusIndicator" class="status-indicator status-inactive"></span>
+                                Status
+                            </span>
+                            <span class="stat-value" id="statusText">Inactive</span>
+                        </div>
+                        <div class="stat-item">
+                            <span class="stat-label">Frames Processed</span>
+                            <span class="stat-value" id="frameCount">0</span>
+                        </div>
+                        <div class="stat-item">
+                            <span class="stat-label">Defects Detected</span>
+                            <span class="stat-value" id="defectCount">0</span>
+                        </div>
+                        <div class="stat-item">
+                            <span class="stat-label">Session ID</span>
+                            <span class="stat-value" id="sessionIdDisplay" style="font-size: 0.8em;">-</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let sessionId = null;
+        let isActive = false;
+        let frameCount = 0;
+        let defectCount = 0;
+        let videoStream = null;
+        let detectionInterval = null;
+
+        const videoElement = document.getElementById('videoElement');
+        const cameraImage = document.getElementById('cameraImage');
+        const cameraPlaceholder = document.getElementById('cameraPlaceholder');
+        const startBtn = document.getElementById('startBtn');
+        const stopBtn = document.getElementById('stopBtn');
+
+        // Start camera session
+        startBtn.addEventListener('click', async () => {
+            const cableId = document.getElementById('cableId').value;
+            const autoSave = document.getElementById('autoSave').checked;
+
+            try {
+                // Start session in backend
+                const response = await fetch('/api/camera/start', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ cable_id: cableId, auto_save: autoSave })
+                });
+
+                const data = await response.json();
+                if (data.success) {
+                    sessionId = data.session_id;
+                    isActive = true;
+                    
+                    showAlert('Camera session started successfully!', 'success');
+                    updateUI(true);
+                    
+                    // Start webcam
+                    await startWebcam();
+                    
+                    // Start detection loop
+                    detectionInterval = setInterval(captureAndDetect, 1000); // Every 1 second
+                } else {
+                    showAlert('Failed to start session: ' + data.error, 'error');
+                }
+            } catch (error) {
+                showAlert('Error starting camera: ' + error.message, 'error');
+            }
+        });
+
+        // Stop camera session
+        stopBtn.addEventListener('click', async () => {
+            if (!sessionId) return;
+
+            try {
+                const response = await fetch('/api/camera/stop', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ session_id: sessionId })
+                });
+
+                const data = await response.json();
+                if (data.success) {
+                    showAlert(`Session stopped. ${data.detections_saved} detections saved.`, 'success');
+                    stopWebcam();
+                    updateUI(false);
+                    sessionId = null;
+                    isActive = false;
+                }
+            } catch (error) {
+                showAlert('Error stopping camera: ' + error.message, 'error');
+            }
+        });
+
+        // Start webcam
+        async function startWebcam() {
+            try {
+                videoStream = await navigator.mediaDevices.getUserMedia({ 
+                    video: { width: 1280, height: 720 } 
+                });
+                videoElement.srcObject = videoStream;
+                videoElement.classList.remove('hidden');
+                cameraPlaceholder.classList.add('hidden');
+            } catch (error) {
+                showAlert('Could not access webcam: ' + error.message, 'error');
+                throw error;
+            }
+        }
+
+        // Stop webcam
+        function stopWebcam() {
+            if (detectionInterval) clearInterval(detectionInterval);
+            if (videoStream) {
+                videoStream.getTracks().forEach(track => track.stop());
+                videoStream = null;
+            }
+            videoElement.classList.add('hidden');
+            cameraImage.classList.add('hidden');
+            cameraPlaceholder.classList.remove('hidden');
+        }
+
+        // Capture frame and send for detection
+        async function captureAndDetect() {
+            if (!isActive || !sessionId) return;
+
+            // Create canvas to capture frame
+            const canvas = document.createElement('canvas');
+            canvas.width = videoElement.videoWidth;
+            canvas.height = videoElement.videoHeight;
+            const ctx = canvas.getContext('2d');
+            ctx.drawImage(videoElement, 0, 0);
+
+            // Convert to blob
+            canvas.toBlob(async (blob) => {
+                const formData = new FormData();
+                formData.append('frame', blob, 'frame.jpg');
+                formData.append('session_id', sessionId);
+
+                try {
+                    const response = await fetch('/api/camera/detect', {
+                        method: 'POST',
+                        body: formData
+                    });
+
+                    const data = await response.json();
+                    if (data.success) {
+                        frameCount = data.frame_number;
+                        
+                        // Update displayed image
+                        cameraImage.src = data.image;
+                        cameraImage.classList.remove('hidden');
+                        videoElement.classList.add('hidden');
+
+                        // Update detections
+                        if (data.has_defects) {
+                            defectCount += data.detections.length;
+                            displayDetections(data.detections);
+                        }
+
+                        // Update stats
+                        updateStats();
+                    }
+                } catch (error) {
+                    console.error('Detection error:', error);
+                }
+            }, 'image/jpeg', 0.8);
+        }
+
+        // Display detections
+        function displayDetections(detections) {
+            const list = document.getElementById('detectionsList');
+            list.innerHTML = '';
+
+            detections.slice(0, 10).forEach(det => {
+                const item = document.createElement('div');
+                item.className = `detection-item ${det.severity}`;
+                item.innerHTML = `
+                    <strong>${det.class}</strong> (${det.confidence}%)
+                    <div style="font-size: 0.9em; color: #666; margin-top: 5px;">
+                        Severity: ${det.severity} | Distance: ${det.distance_meters}m
+                    </div>
+                `;
+                list.appendChild(item);
+            });
+        }
+
+        // Update UI state
+        function updateUI(active) {
+            if (active) {
+                startBtn.classList.add('hidden');
+                stopBtn.classList.remove('hidden');
+                document.getElementById('statusIndicator').className = 'status-indicator status-active';
+                document.getElementById('statusText').textContent = 'Active';
+                document.getElementById('sessionIdDisplay').textContent = sessionId.substring(0, 8) + '...';
+            } else {
+                startBtn.classList.remove('hidden');
+                stopBtn.classList.add('hidden');
+                document.getElementById('statusIndicator').className = 'status-indicator status-inactive';
+                document.getElementById('statusText').textContent = 'Inactive';
+                document.getElementById('sessionIdDisplay').textContent = '-';
+                frameCount = 0;
+                defectCount = 0;
+                updateStats();
+            }
+        }
+
+        // Update statistics
+        function updateStats() {
+            document.getElementById('frameCount').textContent = frameCount;
+            document.getElementById('defectCount').textContent = defectCount;
+        }
+
+        // Show alert
+        function showAlert(message, type) {
+            const container = document.getElementById('alertContainer');
+            const alert = document.createElement('div');
+            alert.className = `alert alert-${type}`;
+            alert.textContent = message;
+            container.appendChild(alert);
+
+            setTimeout(() => alert.remove(), 5000);
+        }
+    </script>
+</body>
+</html>

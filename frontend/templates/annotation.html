@@ -1,0 +1,570 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Annotation Mode - SensVX Cable Defect Detection</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 1600px;
+            margin: 0 auto;
+        }
+
+        header {
+            background: white;
+            padding: 20px 30px;
+            border-radius: 15px;
+            margin-bottom: 30px;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.1);
+        }
+
+        header h1 {
+            color: #667eea;
+            font-size: 2em;
+            margin-bottom: 10px;
+        }
+
+        .nav-links {
+            margin-top: 15px;
+        }
+
+        .nav-links a {
+            color: #667eea;
+            text-decoration: none;
+            margin-right: 20px;
+            font-weight: 500;
+        }
+
+        .main-grid {
+            display: grid;
+            grid-template-columns: 3fr 1fr;
+            gap: 20px;
+        }
+
+        .canvas-panel {
+            background: white;
+            border-radius: 15px;
+            padding: 25px;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.1);
+        }
+
+        .canvas-container {
+            position: relative;
+            border: 3px dashed #e0e0e0;
+            border-radius: 10px;
+            overflow: hidden;
+            background: #f8f9fa;
+            cursor: crosshair;
+        }
+
+        #annotationCanvas {
+            display: block;
+            max-width: 100%;
+            height: auto;
+        }
+
+        .tools-panel {
+            background: white;
+            border-radius: 15px;
+            padding: 25px;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.1);
+        }
+
+        .tool-section {
+            margin-bottom: 25px;
+        }
+
+        .tool-section h3 {
+            color: #333;
+            margin-bottom: 15px;
+        }
+
+        .btn {
+            width: 100%;
+            padding: 12px;
+            border: none;
+            border-radius: 8px;
+            font-size: 1em;
+            font-weight: 600;
+            cursor: pointer;
+            margin-bottom: 10px;
+            transition: all 0.3s;
+        }
+
+        .btn-primary {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+        }
+
+        .btn-primary:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 20px rgba(102, 126, 234, 0.4);
+        }
+
+        .btn-success {
+            background: #27ae60;
+            color: white;
+        }
+
+        .btn-success:hover {
+            background: #229954;
+        }
+
+        .btn-danger {
+            background: #e74c3c;
+            color: white;
+        }
+
+        .btn-secondary {
+            background: #95a5a6;
+            color: white;
+        }
+
+        .file-input {
+            display: none;
+        }
+
+        select,
+        input[type="text"] {
+            width: 100%;
+            padding: 10px;
+            border: 2px solid #e0e0e0;
+            border-radius: 8px;
+            margin-bottom: 10px;
+            font-size: 1em;
+        }
+
+        .annotations-list {
+            max-height: 400px;
+            overflow-y: auto;
+            background: #f8f9fa;
+            border-radius: 8px;
+            padding: 10px;
+        }
+
+        .annotation-item {
+            background: white;
+            padding: 10px;
+            border-radius: 6px;
+            margin-bottom: 8px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border-left: 4px solid #667eea;
+        }
+
+        .annotation-info {
+            flex: 1;
+        }
+
+        .delete-btn {
+            background: #e74c3c;
+            color: white;
+            border: none;
+            padding: 5px 10px;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 0.9em;
+        }
+
+        .stats-box {
+            background: #f8f9fa;
+            padding: 15px;
+            border-radius: 8px;
+            margin-top: 15px;
+        }
+
+        .stat-row {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 8px;
+        }
+
+        .alert {
+            padding: 12px;
+            border-radius: 8px;
+            margin-bottom: 15px;
+        }
+
+        .alert-success {
+            background: #d4edda;
+            color: #155724;
+        }
+
+        .alert-error {
+            background: #f8d7da;
+            color: #721c24;
+        }
+
+        .hidden {
+            display: none;
+        }
+
+        .class-badge {
+            display: inline-block;
+            padding: 4px 8px;
+            border-radius: 4px;
+            font-size: 0.85em;
+            font-weight: 600;
+            margin-right: 8px;
+        }
+
+        .class-0 {
+            background: #FFA500;
+            color: white;
+        }
+
+        .class-1 {
+            background: #FF0000;
+            color: white;
+        }
+
+        .class-2 {
+            background: #FFFF00;
+            color: #333;
+        }
+    </style>
+</head>
+
+<body>
+    <div class="container">
+        <header>
+            <h1>✏️ Annotation Mode</h1>
+            <p>Manually annotate cable images for training data</p>
+            <div class="nav-links">
+                <a href="/">Dashboard</a>
+                <a href="/upload">Upload & Analyze</a>
+                <a href="/live_camera">Live Camera</a>
+                <a href="/analytics">Analytics</a>
+                <a href="/reports">Reports</a>
+            </div>
+        </header>
+
+        <div id="alertContainer"></div>
+
+        <div class="main-grid">
+            <!-- Canvas Panel -->
+            <div class="canvas-panel">
+                <h2 style="margin-bottom: 15px;">Image Canvas</h2>
+                <p style="color: #666; margin-bottom: 15px;">Click and drag to draw bounding boxes</p>
+
+                <div class="canvas-container" id="canvasContainer">
+                    <canvas id="annotationCanvas"></canvas>
+                </div>
+
+                <div style="margin-top: 20px;">
+                    <h3 style="color: #333; margin-bottom: 10px;">Current Annotations</h3>
+                    <div id="annotationsList" class="annotations-list">
+                        <p style="color: #999; text-align: center;">No annotations yet. Upload an image to start.</p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Tools Panel -->
+            <div class="tools-panel">
+                <!-- Image Upload -->
+                <div class="tool-section">
+                    <h3>Load Image</h3>
+                    <input type="file" id="imageInput" class="file-input" accept="image/*">
+                    <button class="btn btn-primary" onclick="document.getElementById('imageInput').click()">
+                        📁 Upload Image
+                    </button>
+                </div>
+
+                <!-- Defect Class Selection -->
+                <div class="tool-section">
+                    <h3>Defect Class</h3>
+                    <select id="defectClass">
+                        <option value="0">Patches</option>
+                        <option value="1">Pitted Surface</option>
+                        <option value="2">Scratch</option>
+                    </select>
+                </div>
+
+                <!-- Actions -->
+                <div class="tool-section">
+                    <h3>Actions</h3>
+                    <button class="btn btn-success" id="saveBtn">💾 Save Annotations</button>
+                    <button class="btn btn-danger" id="clearBtn">🗑️ Clear All</button>
+                    <button class="btn btn-secondary" id="exportBtn">📦 Export Dataset</button>
+                </div>
+
+                <!-- Statistics -->
+                <div class="tool-section">
+                    <h3>Statistics</h3>
+                    <div class="stats-box">
+                        <div class="stat-row">
+                            <span>Bounding Boxes:</span>
+                            <strong id="boxCount">0</strong>
+                        </div>
+                        <div class="stat-row">
+                            <span>Patches:</span>
+                            <strong id="patchesCount">0</strong>
+                        </div>
+                        <div class="stat-row">
+                            <span>Pitted Surface:</span>
+                            <strong id="pittedCount">0</strong>
+                        </div>
+                        <div class="stat-row">
+                            <span>Scratches:</span>
+                            <strong id="scratchCount">0</strong>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const canvas = document.getElementById('annotationCanvas');
+        const ctx = canvas.getContext('2d');
+        let image = null;
+        let annotations = [];
+        let isDrawing = false;
+        let startX, startY;
+        let currentBox = null;
+
+        const CLASS_NAMES = ['Patches', 'Pitted_surface', 'Scratch'];
+        const CLASS_COLORS = ['#FFA500', '#FF0000', '#FFFF00'];
+
+        // Load image
+        document.getElementById('imageInput').addEventListener('change', (e) => {
+            const file = e.target.files[0];
+            if (file) {
+                const reader = new FileReader();
+                reader.onload = (event) => {
+                    image = new Image();
+                    image.onload = () => {
+                        canvas.width = image.width;
+                        canvas.height = image.height;
+                        drawImage();
+                    };
+                    image.src = event.target.result;
+                };
+                reader.readAsDataURL(file);
+            }
+        });
+
+        // Mouse events for drawing
+        canvas.addEventListener('mousedown', (e) => {
+            if (!image) return;
+            isDrawing = true;
+            const rect = canvas.getBoundingClientRect();
+            startX = (e.clientX - rect.left) * (canvas.width / rect.width);
+            startY = (e.clientY - rect.top) * (canvas.height / rect.height);
+        });
+
+        canvas.addEventListener('mousemove', (e) => {
+            if (!isDrawing || !image) return;
+            const rect = canvas.getBoundingClientRect();
+            const currentX = (e.clientX - rect.left) * (canvas.width / rect.width);
+            const currentY = (e.clientY - rect.top) * (canvas.height / rect.height);
+
+            drawImage();
+
+            // Draw current box
+            const classId = parseInt(document.getElementById('defectClass').value);
+            ctx.strokeStyle = CLASS_COLORS[classId];
+            ctx.lineWidth = 3;
+            ctx.strokeRect(startX, startY, currentX - startX, currentY - startY);
+        });
+
+        canvas.addEventListener('mouseup', (e) => {
+            if (!isDrawing || !image) return;
+            isDrawing = false;
+
+            const rect = canvas.getBoundingClientRect();
+            const endX = (e.clientX - rect.left) * (canvas.width / rect.width);
+            const endY = (e.clientY - rect.top) * (canvas.height / rect.height);
+
+            // Calculate normalized YOLO format
+            const x1 = Math.min(startX, endX);
+            const y1 = Math.min(startY, endY);
+            const x2 = Math.max(startX, endX);
+            const y2 = Math.max(startY, endY);
+
+            const width = x2 - x1;
+            const height = y2 - y1;
+
+            // Only save if box has area
+            if (width > 5 && height > 5) {
+                const classId = parseInt(document.getElementById('defectClass').value);
+
+                // YOLO format: class x_center y_center width height (all normalized)
+                const x_center = ((x1 + x2) / 2) / canvas.width;
+                const y_center = ((y1 + y2) / 2) / canvas.height;
+                const norm_width = width / canvas.width;
+                const norm_height = height / canvas.height;
+
+                annotations.push({
+                    classId: classId,
+                    className: CLASS_NAMES[classId],
+                    x1, y1, x2, y2,
+                    yolo: `${classId} ${x_center.toFixed(6)} ${y_center.toFixed(6)} ${norm_width.toFixed(6)} ${norm_height.toFixed(6)}`
+                });
+
+                updateAnnotationsList();
+                updateStats();
+                drawImage();
+            }
+        });
+
+        // Draw image and all boxes
+        function drawImage() {
+            if (!image) return;
+
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+            ctx.drawImage(image, 0, 0);
+
+            // Draw all annotations
+            annotations.forEach(ann => {
+                ctx.strokeStyle = CLASS_COLORS[ann.classId];
+                ctx.lineWidth = 3;
+                ctx.strokeRect(ann.x1, ann.y1, ann.x2 - ann.x1, ann.y2 - ann.y1);
+
+                // Draw label
+                ctx.fillStyle = CLASS_COLORS[ann.classId];
+                ctx.fillRect(ann.x1, ann.y1 - 25, 150, 25);
+                ctx.fillStyle = ann.classId === 2 ? '#333' : 'white';
+                ctx.font = 'bold 14px Arial';
+                ctx.fillText(ann.className, ann.x1 + 5, ann.y1 - 7);
+            });
+        }
+
+        // Update annotations list
+        function updateAnnotationsList() {
+            const list = document.getElementById('annotationsList');
+            list.innerHTML = '';
+
+            if (annotations.length === 0) {
+                list.innerHTML = '<p style="color: #999; text-align: center;">No annotations yet</p>';
+                return;
+            }
+
+            annotations.forEach((ann, index) => {
+                const item = document.createElement('div');
+                item.className = 'annotation-item';
+                item.innerHTML = `
+                    <div class="annotation-info">
+                        <span class="class-badge class-${ann.classId}">${ann.className}</span>
+                        <div style="font-size: 0.85em; color: #666; margin-top: 4px;">
+                            Box #${index + 1}
+                        </div>
+                    </div>
+                    <button class="delete-btn" onclick="deleteAnnotation(${index})">Delete</button>
+                `;
+                list.appendChild(item);
+            });
+        }
+
+        // Delete annotation
+        function deleteAnnotation(index) {
+            annotations.splice(index, 1);
+            updateAnnotationsList();
+            updateStats();
+            drawImage();
+        }
+
+        // Update statistics
+        function updateStats() {
+            document.getElementById('boxCount').textContent = annotations.length;
+            document.getElementById('patchesCount').textContent = annotations.filter(a => a.classId === 0).length;
+            document.getElementById('pittedCount').textContent = annotations.filter(a => a.classId === 1).length;
+            document.getElementById('scratchCount').textContent = annotations.filter(a => a.classId === 2).length;
+        }
+
+        // Save annotations
+        document.getElementById('saveBtn').addEventListener('click', async () => {
+            if (!image || annotations.length === 0) {
+                showAlert('Please load an image and create at least one annotation', 'error');
+                return;
+            }
+
+            try {
+                // Convert canvas to blob
+                const blob = await new Promise(resolve => canvas.toBlob(resolve, 'image/jpeg', 0.95));
+
+                const formData = new FormData();
+                formData.append('image', blob, 'annotated.jpg');
+                formData.append('annotations', JSON.stringify(annotations.map(a => a.yolo)));
+
+                const response = await fetch('/api/annotation/save', {
+                    method: 'POST',
+                    body: formData
+                });
+
+                const data = await response.json();
+                if (data.success) {
+                    showAlert(`✅ Saved ${data.num_annotations} annotations successfully!`, 'success');
+
+                    // Clear for next image
+                    annotations = [];
+                    image = null;
+                    ctx.clearRect(0, 0, canvas.width, canvas.height);
+                    updateAnnotationsList();
+                    updateStats();
+                } else {
+                    showAlert('❌ Error: ' + data.error, 'error');
+                }
+            } catch (error) {
+                showAlert('❌ Error saving: ' + error.message, 'error');
+            }
+        });
+
+        // Clear all
+        document.getElementById('clearBtn').addEventListener('click', () => {
+            if (confirm('Clear all annotations?')) {
+                annotations = [];
+                updateAnnotationsList();
+                updateStats();
+                drawImage();
+            }
+        });
+
+        // Export dataset
+        document.getElementById('exportBtn').addEventListener('click', async () => {
+            try {
+                const response = await fetch('/api/annotation/export');
+                const blob = await response.blob();
+
+                const url = window.URL.createObjectURL(blob);
+                const a = document.createElement('a');
+                a.href = url;
+                a.download = `cable_annotations_${Date.now()}.zip`;
+                document.body.appendChild(a);
+                a.click();
+                a.remove();
+
+                showAlert('✅ Dataset exported successfully!', 'success');
+            } catch (error) {
+                showAlert('❌ Export error: ' + error.message, 'error');
+            }
+        });
+
+        // Show alert
+        function showAlert(message, type) {
+            const container = document.getElementById('alertContainer');
+            const alert = document.createElement('div');
+            alert.className = `alert alert-${type}`;
+            alert.textContent = message;
+            container.appendChild(alert);
+            setTimeout(() => alert.remove(), 5000);
+        }
+    </script>
+</body>
+
+</html>
